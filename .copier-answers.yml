@@ -1,0 +1,11 @@
+# Changes here will be overwritten by Copier; do not edit manually.
+_commit: v0.1.1
+_src_path: gh:vanlinhtruongdang/ai-engineering-infra-template
+author: OpenSchola Maintainers
+description: Backing services of the OpenSchola student portal.
+github_owner: vanlinhtruongdang
+project_name: OpenSchola Infra
+project_slug: schola-portal-infra
+stacks:
+- postgres
+- seaweedfs

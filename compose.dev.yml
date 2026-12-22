@@ -1,0 +1,7 @@
+# Development only: SeaweedFS ports on the host. Its filer (8888) and master (9333) have no login.
+services:
+  seaweedfs:
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${SEAWEEDFS_S3_PORT:-8333}:8333"
+      - "${BIND_HOST:-127.0.0.1}:${SEAWEEDFS_FILER_PORT:-8888}:8888"
+      - "${BIND_HOST:-127.0.0.1}:${SEAWEEDFS_MASTER_PORT:-9333}:9333"
