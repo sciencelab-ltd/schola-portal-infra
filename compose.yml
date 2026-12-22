@@ -1,0 +1,14 @@
+# Shared backing-services foundation.
+# Run with an environment file:
+#   docker compose --env-file .env.dev -f compose.yml -f compose.dev.yml up -d
+#   docker compose --env-file .env.staging up -d
+#   docker compose --env-file .env.production up -d
+
+include:
+  - stacks/compose.postgres.yml
+  - stacks/compose.seaweedfs.yml
+
+networks:
+  infra:
+    name: ${INFRA_NETWORK_NAME:-schola-portal-infra-dev-net}
+    driver: bridge
