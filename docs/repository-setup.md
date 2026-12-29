@@ -31,14 +31,4 @@ Dependabot reads [`dependabot.yml`](../.github/dependabot.yml) from the default 
 
 ## License
 
-The [`LICENSE`](../LICENSE) keeps the MIT notice of the template, which must stay with the template code. The license of this repository is still open; the web and backend repositories use AGPL-3.0.
-
-## Take over template updates
-
-Commit your work, then run this in the project:
-
-```bash
-uvx copier update --trust
-```
-
-Copier applies the changes between the template release in `.copier-answers.yml` and the latest one, and keeps your own changes. Review the result on a branch, run `scripts/verify.sh`, and open a pull request into `dev`.
+This repository is under [MIT](../LICENSE), whose notice comes from the template and must stay. `schola-portal-api` and `schola-portal-web` use `AGPL-3.0-or-later`.

@@ -5,9 +5,6 @@ reports/
 *.dump
 *.sql.gz
 
-# Python caches
-__pycache__/
-
 # Secrets: only the .env templates with placeholders are tracked
 .env
 .env.local

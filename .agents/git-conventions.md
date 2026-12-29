@@ -4,9 +4,20 @@ Git history should let another contributor review one concern at a time. Reposit
 
 ## Issue first
 
-- Every change starts from an issue. Open the issue, or find the existing one, before you create the branch.
-- Open every pull request from an issue and put `Refs #<number>` at the top of its description. One issue may have several pull requests. Dependabot and release pull requests need no issue.
-- `Closes #<number>` does not work here: pull requests target `dev`, and GitHub closes issues only from the default branch `main`. Close the issue by hand when its closing conditions are met.
+- Every change starts from an issue, and every pull request comes from one. Do not open a standalone pull request.
+- Put `Refs #<number>` at the top of the pull request. `Closes` has no effect, because pull requests go into `dev` and the default branch is `main`. Close the issue by hand when all its work is merged.
+- One issue can have several pull requests when that makes them easier to review.
+
+## Language
+
+The team is Vietnamese. What people discuss is in Vietnamese, what ships with the code is in English. The three repositories follow the same table.
+
+| Where | Language |
+| --- | --- |
+| Title and body of issues and pull requests, comments, reviews | Vietnamese, with technical terms in English. A pull request title is `<type>: <Vietnamese description>` |
+| Diagrams and the pages that explain them | Vietnamese |
+| Commit messages, code, code comments, all other documentation, `AGENTS.md`, `.agents/` | English |
+| Issue and pull request templates | English, filled in with Vietnamese |
 
 ## Branch flow
 
