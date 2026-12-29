@@ -17,6 +17,7 @@ Cập nhật: 29/12/2026. Dành cho người mới vào dự án và người s�
 | Mũi tên liền | Gọi trực tiếp, từ bên gọi tới bên được gọi |
 | Mũi tên đứt | Chạy nền hoặc theo lịch |
 | Nhãn vàng | Chưa chốt |
+| Ghi "dự kiến" | Đã chốt cách làm, chưa viết code |
 
 Mũi tên chạm viền khung áp dụng cho mọi phần bên trong khung. Tên viết thường như `api`, `s3` là tên service thật trong Docker Compose.
 
@@ -31,6 +32,8 @@ Khi học sinh mở app hoặc khách đọc tin, request đi qua những đâu?
 **VPS không mở cổng.** `cloudflared` tự nối ra Cloudflare, nên người ngoài chỉ vào được qua Cloudflare. Đổi lại, Cloudflare nhìn thấy dữ liệu đi qua, trừ điểm số vì app đã mã hóa điểm trước khi gửi.
 
 **Ba service, ba lý do tách.** `cms` tách khỏi `api` để lỗi ở trang công khai không mở đường vào dữ liệu lớp. `web` tách khỏi `api` để sửa giao diện không phải deploy lại backend; vì vậy API phải tương thích ngược.
+
+**`api` hỏi `cms` khi tìm đề thi công khai.** Học sinh tìm trong app thì thấy cả đề thi đã đăng trên trang công khai. `api` gọi thẳng `cms` trong mạng Docker, không đi vòng qua Cloudflare. Phần này là dự kiến, chưa viết code.
 
 **Thông báo đẩy có thể thất lạc.** Học sinh luôn xem được mọi thay đổi trong app, kể cả khi không nhận thông báo.
 
@@ -52,11 +55,13 @@ Access được cấu hình trên trang của Cloudflare, xem [hướng dẫn](.
 
 Nếu `cms` bị chiếm quyền, kẻ tấn công đọc được gì?
 
-![Dữ liệu và sao lưu: cms chỉ tới schola_cms và cms-media, api chỉ tới schola_api và class-files; hai database được xuất trước, thư mục tệp được chụp sau](previews/system-architecture-du-lieu-va-sao-luu.drawio.png)
+![Dữ liệu và sao lưu: cms chỉ tới schola_cms và cms-media, api chỉ tới schola_api và class-files, và hỏi cms khi tìm đề thi công khai; hai database được xuất trước, thư mục tệp được chụp sau](previews/system-architecture-du-lieu-va-sao-luu.drawio.png)
 
 *Hình 3. Trang "3. Dữ liệu và sao lưu".*
 
 **Mỗi bên một tài khoản.** `cms` không có mật khẩu của `schola_api` và key của `class-files`, nên chỉ đọc được bài viết và ảnh của trang công khai.
+
+**`api` cũng không đọc database của `cms`.** Khi tìm đề thi công khai, `api` gửi câu tìm sang `cms`. `cms` tự tìm không dấu và chỉ trả bài đã đăng, nên bản nháp không lọt sang app. Hai bên đổi cấu trúc database của mình mà không làm hỏng bên kia.
 
 **Xuất database trước, chụp tệp sau.** Mỗi dòng trong database khi đó đều có tệp đi kèm. Làm ngược lại thì tệp vừa tải lên có thể có trong database mà không có trong bản sao lưu.
 
