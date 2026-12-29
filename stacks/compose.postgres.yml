@@ -18,8 +18,9 @@ services:
       - postgres_data:/var/lib/postgresql
       - ../init/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
+      # Healthy only after the init script has finished: its last step lets schola_cms log in.
       # Over TCP: the temporary server that runs the init script listens on the Unix socket only.
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      test: ["CMD-SHELL", "psql -h 127.0.0.1 -U postgres -tAc \"SELECT rolcanlogin FROM pg_roles WHERE rolname = 'schola_cms'\" | grep -qx t"]
       interval: 10s
       timeout: 5s
       retries: 5

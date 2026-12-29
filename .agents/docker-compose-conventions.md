@@ -56,6 +56,6 @@ The `cloudflared` routes use these names. Change one only together with the othe
 
 - Track `.env.example`, `.env.dev`, `.env.staging`, and `.env.production` with the same variables, except `POSTGRES_PORT` and `S3_PORT`, which exist only in `.env.dev` and `.env.example`.
 - `.env.dev` uses obvious local-only credentials (`dev-*`).
-- `.env.staging` and `.env.production` must use explicit `CHANGE_ME_*` placeholders. Real credentials belong in untracked `.env.*.local` files or the runtime environment.
+- Leave every secret empty in `.env.example`, `.env.staging`, and `.env.production`, and read it with `${VAR:?...}`, so that Compose refuses to start when one is missing. Real credentials belong in untracked `.env.*.local` files or the runtime environment.
 - `COMPOSE_PROFILES=tunnel` starts `cloudflared`. Keep it empty in `.env.dev`, so development needs no Cloudflare account.
 - Give each environment a distinct `COMPOSE_PROJECT_NAME` (`<slug>-dev`, `<slug>-staging`, `<slug>-prod`) and `INFRA_NETWORK_NAME` so environments remain isolated.

@@ -6,7 +6,7 @@ set -euo pipefail
 create_app() { # <database and role> <environment variable with the password>
   psql -v ON_ERROR_STOP=1 -U postgres -d postgres -v app="$1" -v password_env="$2" <<'SQL'
 \getenv password :password_env
-SELECT format('CREATE ROLE %I LOGIN', :'app')
+SELECT format('CREATE ROLE %I', :'app')
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'app') \gexec
 ALTER ROLE :"app" PASSWORD :'password';
 SELECT format('CREATE DATABASE %I OWNER %I', :'app', :'app')
@@ -26,4 +26,7 @@ CREATE EXTENSION IF NOT EXISTS unaccent;
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 \connect schola_cms
 CREATE EXTENSION IF NOT EXISTS unaccent;
+-- Last, so that a run that stops halfway lets no application in. The health check looks for schola_cms.
+ALTER ROLE schola_api LOGIN;
+ALTER ROLE schola_cms LOGIN;
 SQL

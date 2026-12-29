@@ -50,11 +50,14 @@ tests/scripts/test-compose.sh --smoke   # starts a disposable copy and checks ac
 
 ## Staging and production
 
-`.env.staging` and `.env.production` hold defaults and placeholders only. Put real credentials and host names in an untracked `.env.<environment>.local` file, and generate each secret with `openssl rand -hex 32`:
+`.env.staging` and `.env.production` hold defaults and example host names. Their secrets are empty, so Compose refuses to start until each one is set. Put real credentials and host names in an untracked `.env.<environment>.local` file, and generate each secret with `openssl rand -hex 32`:
 
 ```bash
 docker compose --env-file .env.production --env-file .env.production.local up -d
+docker compose --env-file .env.production --env-file .env.production.local wait s3-init
 ```
+
+`up -d` reports success even when `s3-init` fails, so the second command must exit with code 0.
 
 Set up the tunnel and Cloudflare Access first, as described in [Cloudflare](docs/cloudflare.md).
 

@@ -14,7 +14,7 @@ Keep verification fast, deterministic, and proportional to the change.
 
 1. Never run `docker compose down -v` against a developer's real `COMPOSE_PROJECT_NAME`. Live smoke tests must always use a unique disposable `COMPOSE_PROJECT_NAME` and `INFRA_NETWORK_NAME` with an `EXIT` trap.
 2. When adding or modifying a stack in `stacks/`, verify:
-   - `docker compose --env-file "$f" config -q` passes for `.env.example`, `.env.dev`, `.env.staging`, and `.env.production`.
+   - `docker compose --env-file "$f" config -q` passes for `.env.example`, `.env.dev`, `.env.staging`, and `.env.production`, with the development secrets added. Without a secret it must fail.
    - Every variable added to a stack file is present in all four `.env.*` files. Development-only ports go in `compose.dev.yml`, `.env.dev` and `.env.example`.
    - Shell scripts in `init/` and `scripts/` pass `bash -n` and `shellcheck`.
 3. Do not claim live container runtime behavior from `docker compose config` alone; state clearly whether `--smoke` ran and which services were started.

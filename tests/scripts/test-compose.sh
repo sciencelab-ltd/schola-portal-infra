@@ -16,13 +16,19 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 1
 fi
 
+# The other templates leave their secrets empty, so the checks add the development ones.
+secrets="$(mktemp)"
+bad_example="$(mktemp --suffix .yml)"
+trap 'rm -f "$secrets" "$bad_example"' EXIT
+grep -E '^[A-Z0-9_]+_(PASSWORD|KEY|TOKEN)=' .env.dev >"$secrets"
+
 for env_file in .env.example .env.dev .env.staging .env.production; do
   if [[ ! -f "$env_file" ]]; then
     printf 'Missing required environment file: %s\n' "$env_file" >&2
     exit 1
   fi
   printf 'Validating compose.yml with %s\n' "$env_file"
-  docker compose --env-file "$env_file" config -q
+  docker compose --env-file "$env_file" --env-file "$secrets" config -q
 done
 
 docker compose --env-file .env.dev -f compose.yml -f compose.dev.yml config -q
@@ -30,14 +36,14 @@ docker compose --env-file .env.dev -f compose.yml -f compose.dev.yml config -q
 # Prints how many ports a configuration publishes, and how many of them on 127.0.0.1 only.
 count_ports() { # <docker compose options>
   docker compose --profile '*' "$@" config | awk '
-    /^ +- mode: (ingress|host)$/ { all++ }
-    /^ +host_ip: 127\.0\.0\.1$/ { loopback++ }
+    /^ +(- )?mode: (ingress|host)$/ { all++ }
+    /^ +(- )?host_ip: 127\.0\.0\.1$/ { loopback++ }
     END { print all + 0, loopback + 0 }'
 }
 
 # cloudflared reaches the services over the Docker network, so no stack file publishes a port.
 for env_file in .env.example .env.dev .env.staging .env.production; do
-  if [[ "$(count_ports --env-file "$env_file")" != '0 0' ]]; then
+  if [[ "$(count_ports --env-file "$env_file" --env-file "$secrets")" != '0 0' ]]; then
     printf 'Stack files must not publish a port (%s). Only compose.dev.yml may.\n' "$env_file" >&2
     exit 1
   fi
@@ -47,10 +53,8 @@ if [[ "$(count_ports --env-file .env.dev -f compose.yml -f compose.dev.yml)" != 
   exit 1
 fi
 # The check itself must notice a port that is open to the network.
-bad_example="$(mktemp --suffix .yml)"
-trap 'rm -f "$bad_example"' EXIT
-printf 'services: { s3: { ports: ["7070:7070"] } }\n' >"$bad_example"
-if [[ "$(count_ports --env-file .env.production -f compose.yml -f "$bad_example")" != '1 0' ]]; then
+printf 'services: { s3: { ports: ["7070:7070", { name: named, target: 7071, published: "7071" }] } }\n' >"$bad_example"
+if [[ "$(count_ports --env-file .env.production --env-file "$secrets" -f compose.yml -f "$bad_example")" != '2 0' ]]; then
   printf 'The port check does not notice a published port.\n' >&2
   exit 1
 fi
@@ -74,13 +78,20 @@ for stack_file in "${stack_files[@]}"; do
   docker compose -f "$stack_file" --env-file .env.dev config -q
 done
 
-# Ensure staging and production templates keep placeholders and never reuse dev defaults.
-for env_file in .env.staging .env.production; do
-  if grep -Eq '=dev-' "$env_file"; then
-    printf '%s must not contain dev credentials.\n' "$env_file" >&2
+# A secret in a tracked template is public, so only .env.dev may hold one.
+for env_file in .env.example .env.staging .env.production; do
+  if grep -E '^[A-Z0-9_]+_(PASSWORD|KEY|TOKEN)=.' "$env_file"; then
+    printf '%s must leave its secrets empty.\n' "$env_file" >&2
     exit 1
   fi
 done
+# Compose must refuse to start when any one of them is missing.
+while read -r name; do
+  if env "$name=" docker compose --env-file .env.production --env-file "$secrets" config -q 2>/dev/null; then
+    printf 'Compose starts without %s. Its stack file must require it with ":?".\n' "$name" >&2
+    exit 1
+  fi
+done < <(cut -d= -f1 "$secrets")
 
 # Ensure production uses restart: always.
 if ! grep -Eq '^RESTART_POLICY=always$' .env.production; then
@@ -112,7 +123,7 @@ export INFRA_NETWORK_NAME="${COMPOSE_PROJECT_NAME}-net"
 export POSTGRES_PORT=0 S3_PORT=0
 compose() { docker compose --env-file .env.dev -f compose.yml -f compose.dev.yml "$@"; }
 cleanup() {
-  rm -f "$bad_example"
+  rm -f "$secrets" "$bad_example"
   compose down -v --remove-orphans >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -202,6 +213,16 @@ compose exec -T postgres /docker-entrypoint-initdb.d/01-init.sh >/dev/null || fa
 expect 'the table is still there' 42 "$(sql schola_api "$SCHOLA_API_DB_PASSWORD" schola_api 'SELECT answer FROM smoke')"
 expect 'the file is still there' 200 "$(s3 schola-api "$S3_API_SECRET_KEY" GET class-files/smoke.txt)"
 expect 'schola-cms still cannot read class-files' 403 "$(s3 schola-cms "$S3_CMS_SECRET_KEY" GET class-files/smoke.txt)"
+
+printf 'PostgreSQL: an init script that stops halfway lets no application in\n'
+compose exec -T postgres psql -q -U postgres -c 'DROP DATABASE schola_cms' -c 'DROP ROLE schola_cms'
+if compose exec -T postgres bash -c "sed 's/^.connect schola_cms$/BROKEN;/' /docker-entrypoint-initdb.d/01-init.sh | bash" >/dev/null 2>&1; then
+  fail 'the broken init script reports success'
+fi
+output="$(sql schola_cms "$SCHOLA_CMS_DB_PASSWORD" schola_cms 'SELECT 1' || true)"
+[[ "$output" == *'not permitted to log in'* ]] || fail "schola_cms after a broken init script: $output"
+compose exec -T postgres /docker-entrypoint-initdb.d/01-init.sh >/dev/null 2>&1 || fail 'the init script cannot finish an earlier broken run'
+expect 'a second run finishes the work' 1 "$(sql schola_cms "$SCHOLA_CMS_DB_PASSWORD" schola_cms 'SELECT 1')"
 
 printf 'cloudflared: routes by host and path\n'
 ingress() { compose run --rm --no-deps cloudflared tunnel --config /etc/cloudflared/config.yml ingress "$@" 2>/dev/null; }
