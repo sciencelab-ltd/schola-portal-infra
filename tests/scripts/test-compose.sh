@@ -80,7 +80,7 @@ done
 
 # A secret in a tracked template is public, so only .env.dev may hold one.
 for env_file in .env.example .env.staging .env.production; do
-  if grep -E '^[A-Z0-9_]+_(PASSWORD|KEY|TOKEN)=.' "$env_file"; then
+  if grep -Eq '^\s*[A-Z0-9_]+_(PASSWORD|KEY|TOKEN)\s*=\s*\S' "$env_file"; then
     printf '%s must leave its secrets empty.\n' "$env_file" >&2
     exit 1
   fi
@@ -215,13 +215,24 @@ expect 'the file is still there' 200 "$(s3 schola-api "$S3_API_SECRET_KEY" GET c
 expect 'schola-cms still cannot read class-files' 403 "$(s3 schola-cms "$S3_CMS_SECRET_KEY" GET class-files/smoke.txt)"
 
 printf 'PostgreSQL: an init script that stops halfway lets no application in\n'
-compose exec -T postgres psql -q -U postgres -c 'DROP DATABASE schola_cms' -c 'DROP ROLE schola_cms'
-if compose exec -T postgres bash -c "sed 's/^.connect schola_cms$/BROKEN;/' /docker-entrypoint-initdb.d/01-init.sh | bash" >/dev/null 2>&1; then
+compose exec -T postgres psql -q -U postgres -c 'DROP DATABASE schola_api' -c 'DROP DATABASE schola_cms' \
+  -c 'DROP ROLE schola_api' -c 'DROP ROLE schola_cms'
+# Stops after schola_cms is created and before other roles lose access to it.
+if sed "s|^REVOKE ALL ON DATABASE :|SELECT 1/(:'app' <> 'schola_cms')::int;\n&|" init/postgres/01-init.sh |
+  compose exec -T postgres bash >/dev/null 2>&1; then
   fail 'the broken init script reports success'
 fi
-output="$(sql schola_cms "$SCHOLA_CMS_DB_PASSWORD" schola_cms 'SELECT 1' || true)"
-[[ "$output" == *'not permitted to log in'* ]] || fail "schola_cms after a broken init script: $output"
+for app in api cms; do
+  password_var="SCHOLA_${app^^}_DB_PASSWORD"
+  output="$(sql "schola_$app" "${!password_var}" schola_cms 'SELECT 1' || true)"
+  [[ "$output" == *'not permitted to log in'* ]] || fail "schola_$app after a broken init script: $output"
+done
+health_check="$(docker inspect -f '{{index .Config.Healthcheck.Test 1}}' "$(compose ps -q postgres)")"
+if compose exec -T postgres sh -c "$health_check"; then
+  fail 'PostgreSQL is healthy after a broken init script'
+fi
 compose exec -T postgres /docker-entrypoint-initdb.d/01-init.sh >/dev/null 2>&1 || fail 'the init script cannot finish an earlier broken run'
+compose exec -T postgres sh -c "$health_check" || fail 'PostgreSQL stays unhealthy after the init script has finished'
 expect 'a second run finishes the work' 1 "$(sql schola_cms "$SCHOLA_CMS_DB_PASSWORD" schola_cms 'SELECT 1')"
 
 printf 'cloudflared: routes by host and path\n'

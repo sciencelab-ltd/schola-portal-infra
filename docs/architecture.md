@@ -63,7 +63,7 @@ Versity S3 Gateway stores each object as a plain file in the `s3_data` volume. O
 
 ## Change a secret
 
-1. Change the value in the untracked `.env.<environment>.local` file and run `up -d` again. For an S3 key, `s3-init` applies it: run `wait s3-init` with the same options, and continue only if it exits with code 0. Otherwise the old key is still the valid one.
+1. Change the value in the untracked `.env.<environment>.local` file and run `up -d` again. For an S3 key, `s3-init` applies it: run `wait s3-init` with the same options, and continue only if it exits with code 0. Otherwise some keys may have changed and others not: fix the cause and run `up -d` again.
 2. For `SCHOLA_API_DB_PASSWORD` or `SCHOLA_CMS_DB_PASSWORD`, also run the PostgreSQL script, because PostgreSQL runs it by itself only on an empty volume:
 
    ```bash

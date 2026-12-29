@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Empty variable in an env template: the rule reads the name on the next line as its value"
+regexes = ['''^[A-Z0-9_]+_(KEY|PASSWORD|TOKEN)=$''']
