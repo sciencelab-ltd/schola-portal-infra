@@ -1,0 +1,77 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: ${LOG_MAX_SIZE:-10m}
+    max-file: ${LOG_MAX_FILE:-3}
+
+services:
+  # Docker creates the volume as root, but the gateway runs as uid 1000.
+  s3-volume:
+    image: versity/versitygw:v1.12.0
+    restart: "no"
+    logging: *default-logging
+    network_mode: none
+    entrypoint: ["install", "-d", "-o", "1000", "-g", "1000", "-m", "0700", "/data/files", "/data/iam"]
+    volumes:
+      - s3_data:/data
+
+  s3:
+    image: versity/versitygw:v1.12.0
+    restart: ${RESTART_POLICY:-unless-stopped}
+    logging: *default-logging
+    user: "1000:1000"
+    depends_on:
+      s3-volume:
+        condition: service_completed_successfully
+    # Without --admin-port the admin API would answer on the S3 port.
+    command:
+      - --port=:7070
+      - --admin-port=127.0.0.1:7071
+      - --region=us-east-1
+      - --health=/health
+      - --iam-dir=/data/iam
+      - posix
+      - --fsync
+      - /data/files
+    environment:
+      ROOT_ACCESS_KEY_ID: schola-root
+      ROOT_SECRET_ACCESS_KEY: ${S3_ROOT_SECRET_KEY:?Set S3_ROOT_SECRET_KEY in your env file}
+    volumes:
+      - s3_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:7070/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - infra
+
+  # Creates the buckets and keys, then exits. Runs on every "up".
+  s3-init:
+    image: versity/versitygw:v1.12.0
+    restart: "no"
+    logging: *default-logging
+    user: "1000:1000"
+    depends_on:
+      s3:
+        condition: service_healthy
+    # The admin API listens on the loopback address of the s3 container only.
+    network_mode: service:s3
+    entrypoint: ["/bin/sh", "/init/01-init.sh"]
+    environment:
+      ADMIN_ENDPOINT_URL: http://127.0.0.1:7071
+      ADMIN_ACCESS_KEY_ID: schola-root
+      ADMIN_SECRET_ACCESS_KEY: ${S3_ROOT_SECRET_KEY:?Set S3_ROOT_SECRET_KEY in your env file}
+      S3_API_SECRET_KEY: ${S3_API_SECRET_KEY:?Set S3_API_SECRET_KEY in your env file}
+      S3_CMS_SECRET_KEY: ${S3_CMS_SECRET_KEY:?Set S3_CMS_SECRET_KEY in your env file}
+    volumes:
+      - ../init/s3:/init:ro
+
+volumes:
+  s3_data:
+
+networks:
+  infra:
+    name: ${INFRA_NETWORK_NAME:-schola-portal-infra-dev-net}
+    driver: bridge

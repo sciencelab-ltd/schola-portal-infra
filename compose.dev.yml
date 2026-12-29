@@ -1,0 +1,9 @@
+# Development only: ports on this machine, for psql and code that runs outside Docker.
+# Keep 127.0.0.1, so that no other machine on the network can connect.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+  s3:
+    ports:
+      - "127.0.0.1:${S3_PORT:-7070}:7070"
