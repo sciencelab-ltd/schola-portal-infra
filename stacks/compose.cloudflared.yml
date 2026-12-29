@@ -1,0 +1,52 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: ${LOG_MAX_SIZE:-10m}
+    max-file: ${LOG_MAX_FILE:-3}
+
+services:
+  # Runs only when COMPOSE_PROFILES contains "tunnel", so development needs no Cloudflare account.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: [tunnel]
+    restart: ${RESTART_POLICY:-unless-stopped}
+    logging: *default-logging
+    command: ["tunnel", "--config", "/etc/cloudflared/config.yml", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set TUNNEL_TOKEN in your env file}
+      TUNNEL_METRICS: 127.0.0.1:2000
+    configs:
+      - source: cloudflared
+        target: /etc/cloudflared/config.yml
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - infra
+
+configs:
+  cloudflared:
+    # The first matching rule wins, so each /api/ rule stays above the rule for its whole host.
+    content: |
+      ingress:
+        - hostname: ${WWW_HOST:?Set WWW_HOST in your env file}
+          service: http://cms:4321
+        - hostname: ${APP_HOST:?Set APP_HOST in your env file}
+          path: ^/api/
+          service: http://api:1114
+        - hostname: ${APP_HOST}
+          service: http://web:8080
+        - hostname: ${ADMIN_HOST:?Set ADMIN_HOST in your env file}
+          path: ^/api/
+          service: http://api:1114
+        - hostname: ${ADMIN_HOST}
+          service: http://web:8080
+        - service: http_status:404
+
+networks:
+  infra:
+    name: ${INFRA_NETWORK_NAME:-schola-portal-infra-dev-net}
+    driver: bridge
