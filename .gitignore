@@ -1,14 +1,44 @@
+# Logs, reports and local dumps
+logs/
+reports/
+*.log
+*.dump
+*.sql.gz
+
+# Python caches
+__pycache__/
+
+# Secrets: only the .env templates with placeholders are tracked
 .env
-.env.*
-!.env.example
+.env.local
+.env.*.local
 *.pem
 *.key
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfplan
-*.tfvars
-*.tfvars.json
-crash.log
-crash.*.log
+
+# Editor and OS
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Personal agent tooling from the template: stays on each machine, not shared
+/.agents/*
+!/.agents/docker-compose-conventions.md
+!/.agents/git-conventions.md
+!/.agents/testing-guidelines.md
+/.claude/
+/.codex/
+/.github/agents/
+/.github/copilot-instructions.md
+/.github/hooks/
+/.gitnexus/
+/.gitnexusrc
+/assets/diagrams/
+/scripts/demo/
+/scripts/gitnexus-refresh.sh
+/scripts/install-skills.sh
+/skills-catalog.json
+/skills-lock.json
+/tests/scripts/fixtures/
+/tests/scripts/test-install-skills.sh
