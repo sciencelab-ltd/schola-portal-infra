@@ -6,7 +6,7 @@ Keep verification fast, deterministic, and proportional to the change.
 
 | Check | Command | What it proves |
 | --- | --- | --- |
-| Default quality gate | `scripts/verify.sh` | All `.env.*` files render valid Compose configs, standalone stack files validate, no `:latest` tags, staging and production publish no port and hold no dev credentials, development starts without `cloudflared`, shell scripts pass syntax checks |
+| Default quality gate | `scripts/verify.sh` | All `.env.*` files render valid Compose configs, standalone stack files validate, no `:latest` tags, `compose.yml` publishes no port in any environment, development ports stay on `127.0.0.1`, staging and production hold no dev credentials, development starts without `cloudflared`, shell scripts pass syntax checks |
 | Live container smoke test | `tests/scripts/test-compose.sh --smoke` | On an isolated Compose project: each role reaches only its own database, each S3 key reaches only its own bucket, Versity does not run as root, data survives recreated containers, both init scripts run twice, and `cloudflared` accepts the rules and picks the right service. Cleans up with `down -v` |
 | File hooks and workflow lint | `uvx pre-commit run --all-files` | YAML syntax, trailing newlines, secret scanning (`gitleaks`), `shellcheck`, `actionlint`, and `zizmor` pass |
 

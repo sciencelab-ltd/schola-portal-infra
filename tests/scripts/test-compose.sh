@@ -27,13 +27,33 @@ done
 
 docker compose --env-file .env.dev -f compose.yml -f compose.dev.yml config -q
 
-# cloudflared reaches the services over the Docker network, so staging and production publish no port.
-for env_file in .env.staging .env.production; do
-  if docker compose --env-file "$env_file" config | grep -q 'published:'; then
-    printf '%s must not publish any port on the host.\n' "$env_file" >&2
+# Prints how many ports a configuration publishes, and how many of them on 127.0.0.1 only.
+count_ports() { # <docker compose options>
+  docker compose --profile '*' "$@" config | awk '
+    /^ +- mode: (ingress|host)$/ { all++ }
+    /^ +host_ip: 127\.0\.0\.1$/ { loopback++ }
+    END { print all + 0, loopback + 0 }'
+}
+
+# cloudflared reaches the services over the Docker network, so no stack file publishes a port.
+for env_file in .env.example .env.dev .env.staging .env.production; do
+  if [[ "$(count_ports --env-file "$env_file")" != '0 0' ]]; then
+    printf 'Stack files must not publish a port (%s). Only compose.dev.yml may.\n' "$env_file" >&2
     exit 1
   fi
 done
+if [[ "$(count_ports --env-file .env.dev -f compose.yml -f compose.dev.yml)" != '2 2' ]]; then
+  printf 'Development must publish PostgreSQL and S3, both on 127.0.0.1 only.\n' >&2
+  exit 1
+fi
+# The check itself must notice a port that is open to the network.
+bad_example="$(mktemp --suffix .yml)"
+trap 'rm -f "$bad_example"' EXIT
+printf 'services: { s3: { ports: ["7070:7070"] } }\n' >"$bad_example"
+if [[ "$(count_ports --env-file .env.production -f compose.yml -f "$bad_example")" != '1 0' ]]; then
+  printf 'The port check does not notice a published port.\n' >&2
+  exit 1
+fi
 
 # Development must start without a Cloudflare account.
 if docker compose --env-file .env.dev config --services | grep -qx cloudflared; then
@@ -88,8 +108,13 @@ fi
 # --- Live checks on a disposable Compose project ---
 export COMPOSE_PROJECT_NAME="infra-smoke-$$"
 export INFRA_NETWORK_NAME="${COMPOSE_PROJECT_NAME}-net"
-compose() { docker compose --env-file .env.dev "$@"; }
-cleanup() { compose down -v --remove-orphans >/dev/null 2>&1 || true; }
+# Port 0 lets Docker pick free ports, so the test never clashes with a running development stack.
+export POSTGRES_PORT=0 S3_PORT=0
+compose() { docker compose --env-file .env.dev -f compose.yml -f compose.dev.yml "$@"; }
+cleanup() {
+  rm -f "$bad_example"
+  compose down -v --remove-orphans >/dev/null 2>&1 || true
+}
 trap cleanup EXIT
 
 fail() {
@@ -110,8 +135,8 @@ sql() { # <role> <password> <database> <query>
 
 # Prints the HTTP status of a signed S3 request.
 s3() { # <access key ID> <secret key> <method> <path> [body]
-  docker run --rm --network "$INFRA_NETWORK_NAME" curlimages/curl:8.24.0 -sS -o /dev/null -w '%{http_code}' \
-    --aws-sigv4 'aws:amz:us-east-1:s3' --user "$1:$2" -X "$3" ${5:+--data-binary "$5"} "http://s3:7070/$4"
+  docker run --rm --network "${S3_FROM:-$INFRA_NETWORK_NAME}" curlimages/curl:8.24.0 -sS -o /dev/null -w '%{http_code}' \
+    --aws-sigv4 'aws:amz:us-east-1:s3' --user "$1:$2" -X "$3" ${5:+--data-binary "$5"} "http://${S3_ADDRESS:-s3:7070}/$4"
 }
 
 expect() { # <description> <expected> <actual>
@@ -165,6 +190,8 @@ expect 'an unsigned request is rejected' 403 \
 if docker run --rm --network "$INFRA_NETWORK_NAME" curlimages/curl:8.24.0 -s -o /dev/null http://s3:7071; then
   fail 'the Versity admin API is reachable from the Docker network'
 fi
+expect 'schola-api reads class-files through the development port' 200 \
+  "$(S3_FROM=host S3_ADDRESS="$(compose port s3 7070)" s3 schola-api "$S3_API_SECRET_KEY" GET class-files/smoke.txt)"
 expect 'Versity does not run as root' 1000 "$(compose exec -T s3 stat -c %u /proc/1)"
 
 printf 'Recreating the containers: data stays, both init scripts run a second time\n'

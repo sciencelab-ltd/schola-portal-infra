@@ -24,7 +24,7 @@ docker compose --env-file .env.dev -f compose.yml -f compose.dev.yml down
 
 `s3-volume` and `s3-init` prepare the storage and then exit with code 0. Because of them, `up --wait` on the whole stack reports a failure; wait for `postgres` and `s3` instead. `down` keeps the data volumes.
 
-[`compose.dev.yml`](compose.dev.yml) publishes PostgreSQL on `127.0.0.1:5432`. The S3 port is open on the Docker network only, in every environment.
+[`compose.dev.yml`](compose.dev.yml) publishes PostgreSQL on `127.0.0.1:5432` and S3 on `127.0.0.1:7070`, for code that runs outside Docker. Change `POSTGRES_PORT` or `S3_PORT` if a port is taken. Staging and production publish no port.
 
 ## Connect an application
 
@@ -39,7 +39,7 @@ Join the external network `${INFRA_NETWORK_NAME}` (`schola-portal-infra-dev-net`
 | `S3_ACCESS_KEY_ID` | `schola-api` | `schola-cms` |
 | `S3_SECRET_ACCESS_KEY` | `dev-s3-api-secret` | `dev-s3-cms-secret` |
 
-The passwords and secrets above are the [`.env.dev`](.env.dev) values. The other names are the same in every environment. Use path-style S3 requests.
+The passwords and secrets above are the [`.env.dev`](.env.dev) values. The other names are the same in every environment. Outside Docker in development, use `127.0.0.1` instead of `postgres` and `s3`. Use path-style S3 requests.
 
 ## Check a change
 

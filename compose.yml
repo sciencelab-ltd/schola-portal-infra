@@ -1,5 +1,5 @@
 # Shared backing services and the entry point of OpenSchola.
-# Development, with PostgreSQL on 127.0.0.1 and no Cloudflare account:
+# Development, with PostgreSQL and S3 on 127.0.0.1 and no Cloudflare account:
 #   docker compose --env-file .env.dev -f compose.yml -f compose.dev.yml up -d
 # Staging and production:
 #   docker compose --env-file .env.production --env-file .env.production.local up -d

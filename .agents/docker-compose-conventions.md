@@ -8,6 +8,7 @@ Keep application source code and server provisioning outside this repository. Ba
 
 ## Stack layout and modularity
 
+- The [directory table](../docs/architecture.md#directories) says what goes where.
 - `compose.yml` is the single entry point. It declares the shared `infra` bridge network and uses top-level `include:` to load files from `stacks/`.
 - Each backing service lives in its own file under `stacks/compose.<stack>.yml` (matching Dependabot's `docker-compose` file pattern).
 - Every stack file must validate both via `compose.yml` and standalone (`docker compose -f stacks/compose.<stack>.yml --env-file .env.dev config -q`).
@@ -19,7 +20,7 @@ Keep application source code and server provisioning outside this repository. Ba
 - **Healthchecks**: Every long-running service must declare a `healthcheck` with realistic `interval`, `timeout`, `retries`, and `start_period`. Prefer native diagnostics (`pg_isready`) or shell built-ins (`/dev/tcp`) over external binaries that slim images may omit.
 - **Logging**: Every service must configure `json-file` log rotation using `${LOG_MAX_SIZE}` and `${LOG_MAX_FILE}` so local disks do not fill up.
 - **Restart policy**: Use `${RESTART_POLICY:-unless-stopped}` so `.env.dev` and `.env.staging` default to `unless-stopped` while `.env.production` enforces `always`.
-- **Network binding**: Stack files publish no port, because `cloudflared` reaches services over the Docker network. Only `compose.dev.yml` may publish one, always on `127.0.0.1`. Never publish the S3 port.
+- **Network binding**: Stack files publish no port, because `cloudflared` reaches services over the Docker network. Only `compose.dev.yml` may publish one, always on `127.0.0.1`. The compose test checks both.
 - **User**: Run a service as a non-root user when its image allows it.
 - **One-shot services**: Preparation steps such as `s3-init` use `restart: "no"` and must be safe to run again, because every `up` runs them.
 - **Named volumes**: Store stateful data in named Docker volumes scoped by `COMPOSE_PROJECT_NAME` so multiple projects or environments on the same host never collide.
@@ -53,7 +54,7 @@ The `cloudflared` routes use these names. Change one only together with the othe
 
 ## Environment files
 
-- Track `.env.example`, `.env.dev`, `.env.staging`, and `.env.production` with the same variables, except `POSTGRES_PORT`, which exists only in `.env.dev` and `.env.example`.
+- Track `.env.example`, `.env.dev`, `.env.staging`, and `.env.production` with the same variables, except `POSTGRES_PORT` and `S3_PORT`, which exist only in `.env.dev` and `.env.example`.
 - `.env.dev` uses obvious local-only credentials (`dev-*`).
 - `.env.staging` and `.env.production` must use explicit `CHANGE_ME_*` placeholders. Real credentials belong in untracked `.env.*.local` files or the runtime environment.
 - `COMPOSE_PROFILES=tunnel` starts `cloudflared`. Keep it empty in `.env.dev`, so development needs no Cloudflare account.

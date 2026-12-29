@@ -8,13 +8,26 @@ It does not own application code, host provisioning, OS hardening or firewall ru
 
 The [system diagrams](diagrams/system-architecture/system-architecture.md) show all three repositories together.
 
+## Directories
+
+| Directory | Holds | Does not hold | Used by |
+| --- | --- | --- | --- |
+| `stacks/` | One Compose file per backing service or entry point | Published ports, application services | `compose.yml` |
+| `init/<service>/` | Scripts that prepare a service and are safe to run again | Migrations, which belong to the application repositories | The service's stack file |
+| `scripts/` | Checks that a contributor or CI runs | Anything that changes a running environment | People, CI |
+| `scripts/ops/` | Backup and restore scripts, once the [open questions](#backups) are answered. Empty today | Checks | The operator of the VPS |
+| `tests/scripts/` | Tests of the stacks and init scripts | Tests of `api`, `web` or `cms` | `scripts/verify.sh`, CI |
+| `docs/` | Guides and diagrams | Real host names, credentials | People |
+
+A new service gets `stacks/compose.<service>.yml`, a line in `compose.yml` and, if it needs preparation, `init/<service>/`. `compose.dev.yml` is the only file that publishes ports. `tests/scripts/test-compose.sh` fails when a stack file publishes one, or when a development port is open beyond `127.0.0.1`.
+
 ## Composition
 
 `compose.yml` is the only entry point. It defines the `infra` network, named `${INFRA_NETWORK_NAME}`, and includes one file per stack from `stacks/`.
 
 | Environment | Env file | Compose project | Restart policy | Ports on the host | `cloudflared` |
 | --- | --- | --- | --- | --- | --- |
-| Development | `.env.dev` | `schola-portal-infra-dev` | `unless-stopped` | PostgreSQL on `127.0.0.1`, through `compose.dev.yml` | Off |
+| Development | `.env.dev` | `schola-portal-infra-dev` | `unless-stopped` | PostgreSQL and S3 on `127.0.0.1`, through `compose.dev.yml` | Off |
 | Staging | `.env.staging` | `schola-portal-infra-staging` | `unless-stopped` | None | On |
 | Production | `.env.production` | `schola-portal-infra-prod` | `always` | None | On |
 
@@ -31,6 +44,8 @@ Neither role is a superuser, and neither can connect to any other database. `sch
 
 Migrations belong to the application repositories.
 
+`api` needs one thing that `cms` owns: the published public exams, for search. It will ask `cms` at `http://cms:4321` instead of reading `schola_cms`. `cms` ignores accents in the search and returns published posts only. This call is planned and not built yet.
+
 ## Object storage
 
 Versity S3 Gateway stores each object as a plain file in the `s3_data` volume. Object metadata and bucket ownership are extended attributes (xattrs), so the file system must support them.
@@ -43,7 +58,7 @@ Versity S3 Gateway stores each object as a plain file in the `s3_data` volume. O
 - The gateway runs as uid 1000 and flushes every write to disk (`--fsync`) before it answers.
 - `s3-volume` gives the empty volume to uid 1000. `s3-init` runs [`init/s3/01-init.sh`](../init/s3/01-init.sh) on every `up` to create the buckets and keys.
 - The admin API listens on `127.0.0.1` inside the `s3` container. `s3-init` reaches it by sharing that container's network.
-- Browsers never reach S3. `api` and `cms` receive and send every file themselves.
+- Browsers never reach S3. `api` and `cms` receive and send every file themselves. `compose.dev.yml` opens the S3 port on `127.0.0.1` for development tools; staging and production do not.
 - In v1.12.0, an `aws-chunked` upload that breaks off can leave a damaged object ([versitygw#2832](https://github.com/versity/versitygw/issues/2832), still open on 29 December 2026). Send a whole file in one request, without multipart. Check that issue before changing the version.
 
 ## Change a secret
