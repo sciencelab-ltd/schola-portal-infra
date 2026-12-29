@@ -245,9 +245,9 @@ route "https://$WWW_HOST/" http://cms:4321
 route "https://$WWW_HOST/_emdash/admin" http://cms:4321
 route "https://$WWW_HOST/api/v1/health" http://cms:4321
 for host in "$APP_HOST" "$ADMIN_HOST"; do
-  route "https://$host/" http://web:8080
-  route "https://$host/apiary" http://web:8080
-  route "https://$host/lop/api/" http://web:8080
+  route "https://$host/" http_status:404
+  route "https://$host/apiary" http_status:404
+  route "https://$host/lop/api/" http_status:404
   route "https://$host/api/v1/health" http://api:1114
   route "https://$host/api/auth/session" http://api:1114
 done

@@ -1,6 +1,6 @@
 # Cloudflare
 
-All traffic enters through `cloudflared`, which opens an outbound connection to Cloudflare. The VPS publishes no port. Development does not need any of this.
+Cloudflare serves the pages of `app` and `admin` itself. Everything else enters through `cloudflared`, which opens an outbound connection to Cloudflare. The VPS publishes no port. Development does not need any of this.
 
 These steps have not been tried with a real Cloudflare account yet. The routing rules are checked by the smoke test.
 
@@ -17,8 +17,7 @@ The routes live in [`stacks/compose.cloudflared.yml`](../stacks/compose.cloudfla
 | --- | --- | --- |
 | `WWW_HOST` | all | `http://cms:4321` |
 | `APP_HOST`, `ADMIN_HOST` | `/api/*` | `http://api:1114` |
-| `APP_HOST`, `ADMIN_HOST` | everything else | `http://web:8080` |
-| any other host | all | 404 |
+| anything else | all | 404 |
 
 Use host names one level below the domain, such as `app-staging.example.org`. Cloudflare's free certificate does not cover `app.staging.example.org`.
 
@@ -31,9 +30,24 @@ docker compose --env-file .env.dev run --rm --no-deps cloudflared \
 
 `COMPOSE_PROFILES=tunnel` starts `cloudflared` together with the other services. It is empty in development.
 
+## Static sites
+
+`app` and `admin` are [static assets of a Worker](https://developers.cloudflare.com/workers/static-assets/) each, deployed from schola-portal-web. Add these routes to the zone, on top of the DNS records of the tunnel:
+
+| Route | Worker |
+| --- | --- |
+| `APP_HOST/*` | `openschola-app` |
+| `APP_HOST/api/*` | None |
+| `ADMIN_HOST/*` | `openschola-admin` |
+| `ADMIN_HOST/api/*` | None |
+
+The [most specific route wins](https://developers.cloudflare.com/workers/configuration/routing/routes/#matching-behavior), and a route without a Worker goes on to the tunnel. The pages and the API therefore share one origin. Without the two `/api/*` routes, every API call ends on the 404 page.
+
+Use Workers rather than Pages. A Pages project takes the whole host, so `/api` would need code that counts against the daily request limit.
+
 ## Access
 
-Cloudflare Access asks for a login before a request reaches the VPS. It is configured in the Cloudflare dashboard, not in this repository, with one Access application per row. The more specific path wins:
+Cloudflare Access asks for a login before a request reaches the VPS. It is configured in the Cloudflare dashboard, not in this repository, with one Access application per row. Choose the host and path, not the Worker: an application on the Worker would leave `ADMIN_HOST/api/*` open. The more specific path wins:
 
 | Host and path | Access policy |
 | --- | --- |

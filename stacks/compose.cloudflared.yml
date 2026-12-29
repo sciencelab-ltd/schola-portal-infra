@@ -29,7 +29,7 @@ services:
 
 configs:
   cloudflared:
-    # The first matching rule wins, so each /api/ rule stays above the rule for its whole host.
+    # The pages of the app and admin hosts are static files on Cloudflare, so only /api/ comes here.
     content: |
       ingress:
         - hostname: ${WWW_HOST:?Set WWW_HOST in your env file}
@@ -37,13 +37,9 @@ configs:
         - hostname: ${APP_HOST:?Set APP_HOST in your env file}
           path: ^/api/
           service: http://api:1114
-        - hostname: ${APP_HOST}
-          service: http://web:8080
         - hostname: ${ADMIN_HOST:?Set ADMIN_HOST in your env file}
           path: ^/api/
           service: http://api:1114
-        - hostname: ${ADMIN_HOST}
-          service: http://web:8080
         - service: http_status:404
 
 networks:
