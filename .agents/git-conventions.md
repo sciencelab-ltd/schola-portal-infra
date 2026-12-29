@@ -5,7 +5,7 @@ Git history should let another contributor review one concern at a time. Reposit
 ## Issue first
 
 - Every change starts from an issue, and every pull request comes from one. Do not open a standalone pull request.
-- Put `Refs #<number>` at the top of the pull request. `Closes` has no effect, because pull requests go into `dev` and the default branch is `main`. Close the issue by hand when all its work is merged.
+- Put `Refs #<number>` at the top of the pull request. Use `Closes #<number>` only in the pull request that finishes the issue.
 - One issue can have several pull requests when that makes them easier to review.
 
 ## Language
@@ -21,17 +21,17 @@ The team is Vietnamese. What people discuss is in Vietnamese, what ships with th
 
 ## Branch flow
 
-- Start change branches from the current `dev` and open their pull requests into `dev`.
-- Promote validated `dev` to `main` through a pull request. Pull requests into `main` must come from this repository's `dev` branch; the required `quality` check enforces this.
-- Bring Dependabot version updates into `dev` first, then promote them with the same `dev` to `main` pull request flow.
-- Dependabot security updates, if enabled, still target the default `main` branch because GitHub does not route them with `target-branch`.
+- Only `main` is protected. Every other branch is a working branch, and none has a special role.
+- Start change branches from the current `main` and open their pull requests into `main`. Dependabot does the same.
+- A pull request needs the approval of someone other than its author, resolved conversations and green checks. It is squashed: its title becomes the commit on `main`.
+- To split work that builds on itself, open the second pull request into the first branch. GitHub moves it to `main` when the first one is merged and its branch deleted.
 - Remote branch protection is configured separately, as described in the [repository setup guide](../docs/repository-setup.md); the CI workflow does not prove it exists.
 
 ## Release
 
-1. On a `chore/release` branch from `dev`, run `git fetch origin --tags`, because release tags point to commits on `main`, then `uvx --from commitizen cz bump --version-files-only`. It derives the next version from the commit types since the last tag, and updates `.cz.toml` and `CHANGELOG.md`.
-2. Review `CHANGELOG.md`, commit as `chore(release): v<version>`, and merge the pull request into `dev`.
-3. Promote `dev` to `main`. The [release workflow](../.github/workflows/release.yml) then creates the tag and the GitHub Release from the newest `CHANGELOG.md` section. A promotion without a new section releases nothing.
+1. On a `chore/release` branch from `main`, run `git fetch origin --tags`, because the next version is counted from the last tag, then `uvx --from commitizen cz bump --version-files-only`. It derives the next version from the commit types since the last tag, and updates `.cz.toml` and `CHANGELOG.md`.
+2. Review `CHANGELOG.md`, commit as `chore(release): v<version>`, and merge the pull request into `main`.
+3. The [release workflow](../.github/workflows/release.yml) then creates the tag and the GitHub Release from the newest `CHANGELOG.md` section. A merge without a new section releases nothing.
 
 Never create a version tag by hand or locally: the next bump counts commits from the newest tag.
 

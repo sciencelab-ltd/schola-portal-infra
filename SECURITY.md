@@ -8,4 +8,4 @@ Include the affected file or endpoint, the steps to reproduce the problem, and i
 
 ## Supported versions
 
-Fixes are made on `dev` and promoted to `main`. Only the current `main` branch is supported.
+Only the current `main` branch is supported.
