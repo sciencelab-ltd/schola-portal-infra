@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
     # "edited" reruns the checks when the base branch changes.
     types: [opened, synchronize, reopened, edited]
@@ -21,12 +21,6 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     steps:
-      - name: Require dev for main pull requests
-        if: github.event_name == 'pull_request' && github.base_ref == 'main'
-        env:
-          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          PR_HEAD_REF: ${{ github.head_ref }}
-        run: test "$PR_HEAD_REPO" = "$GITHUB_REPOSITORY" && test "$PR_HEAD_REF" = dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Commit message and secret checks read the history.
@@ -35,12 +29,16 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
-      - name: Check commit messages
+      - name: Check commit messages and the title
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: uvx --from commitizen cz check --rev-range "$BASE_SHA..$HEAD_SHA"
+          # The title becomes the commit on main, because pull requests are squashed.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          uvx --from commitizen cz check --rev-range "$BASE_SHA..$HEAD_SHA"
+          uvx --from commitizen cz check --message "$PR_TITLE"
       - name: Run file hooks
         run: uvx pre-commit run --all-files --show-diff-on-failure
       - name: Scan history for secrets

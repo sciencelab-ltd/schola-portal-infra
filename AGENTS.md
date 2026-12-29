@@ -14,10 +14,10 @@ OpenSchola is a web app (PWA) for students of THPT Chuyên Lương Văn Chánh. 
 
 Rules that hold in all three repositories:
 
-- **No real student data** in code, fixtures, logs, issues or screenshots. Use invented data until the school approves the pilot and parents consent.
+- **No real student data** in code, fixtures, logs, issues or screenshots. Use invented data until the school approves the pilot and the students consent. A student under 16 also needs the consent of a legal representative, collected on paper, outside the app.
 - **The gradebook is end-to-end encrypted.** Grades are encrypted on the student's device. The server stores ciphertext and wrapped keys only; no role, including Admin, can read grades. Never send a passkey PRF result, a rescue code or a plain grade to the server, and never log one.
 - **Check permission on every record**, including in search and file downloads. A role is valid only inside its own group (class, club or team).
-- **Push notifications say only that there is news.** The content is shown after the app opens.
+- **Push notifications say only that there is news, unless the student chooses more.** The student can turn on the subject, time and room of a changed lesson. A grade never appears in one.
 - **Issue first, pull request after.** Every pull request comes from an issue and names it with `Refs #<number>`.
 - **Reuse before building.** Prefer the current stack and maintained open source over new code or new services.
 
