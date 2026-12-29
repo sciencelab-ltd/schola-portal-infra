@@ -2,7 +2,7 @@
 
 ## Repository scope
 
-This repository provides a fast, modular Docker Compose foundation for the OpenSchola backing services, the Cloudflare Tunnel and the network that `api`, `web` and `cms` join.
+This repository provides a fast, modular Docker Compose foundation for the OpenSchola backing services, the Cloudflare Tunnel and the network that `api` and `cms` join.
 
 Keep application source code and server provisioning outside this repository. Backups and deployment belong here and are not built yet.
 
@@ -31,7 +31,7 @@ Keep application source code and server provisioning outside this repository. Ba
 
 All services attach to the logical `infra` network, whose Docker name is `${INFRA_NETWORK_NAME}`.
 
-`api`, `web` and `cms` connect by declaring:
+`api` and `cms` connect by declaring:
 
 ```yaml
 networks:
@@ -47,7 +47,6 @@ Services reach each other by Compose service name:
 | `postgres` | `postgres:5432` | infra |
 | `s3` | `http://s3:7070` | infra |
 | `api` | `http://api:1114` | api |
-| `web` | `http://web:8080` | web |
 | `cms` | `http://cms:4321` | web |
 
 The `cloudflared` routes use these names. Change one only together with the other repositories.

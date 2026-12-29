@@ -2,7 +2,7 @@
 
 ## Scope
 
-This repository owns the backing services, the entry point (Cloudflare Tunnel) and the Docker network that `api`, `web` and `cms` join. Backups and deployment belong here too and are not built yet.
+This repository owns the backing services, the entry point (Cloudflare Tunnel) and the Docker network that `api` and `cms` join. Backups and deployment belong here too and are not built yet.
 
 It does not own application code, host provisioning, OS hardening or firewall rules.
 
@@ -16,7 +16,7 @@ The [system diagrams](diagrams/system-architecture/system-architecture.md) show 
 | `init/<service>/` | Scripts that prepare a service and are safe to run again | Migrations, which belong to the application repositories | The service's stack file |
 | `scripts/` | Checks that a contributor or CI runs | Anything that changes a running environment | People, CI |
 | `scripts/ops/` | Backup and restore scripts, once the [open questions](#backups) are answered. Empty today | Checks | The operator of the VPS |
-| `tests/scripts/` | Tests of the stacks and init scripts | Tests of `api`, `web` or `cms` | `scripts/verify.sh`, CI |
+| `tests/scripts/` | Tests of the stacks and init scripts | Tests of `api`, `app`, `admin` or `cms` | `scripts/verify.sh`, CI |
 | `docs/` | Guides and diagrams | Real host names, credentials | People |
 
 A new service gets `stacks/compose.<service>.yml`, a line in `compose.yml` and, if it needs preparation, `init/<service>/`. `compose.dev.yml` is the only file that publishes ports. `tests/scripts/test-compose.sh` fails when a stack file publishes one, or when a development port is open beyond `127.0.0.1`.

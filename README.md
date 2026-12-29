@@ -8,7 +8,7 @@ Backing services and the entry point of OpenSchola, the student portal for THPT 
 | [`s3`](stacks/compose.s3.yml) | [Versity S3 Gateway](https://github.com/versity/versitygw), one bucket per application | `http://s3:7070` |
 | [`cloudflared`](stacks/compose.cloudflared.yml) | Cloudflare Tunnel, sends each host and path to its service | none |
 
-The applications live in [schola-portal-api](https://github.com/sciencelab-ltd/schola-portal-api) (`api`) and [schola-portal-web](https://github.com/sciencelab-ltd/schola-portal-web) (`web` and `cms`). They join the same Docker network. See the [system diagrams](docs/diagrams/README.md) for the whole picture.
+The applications live in [schola-portal-api](https://github.com/sciencelab-ltd/schola-portal-api) (`api`) and [schola-portal-web](https://github.com/sciencelab-ltd/schola-portal-web) (`cms`, `app` and `admin`). `api` and `cms` join the same Docker network; `app` and `admin` are [static files on Cloudflare](docs/cloudflare.md#static-sites). See the [system diagrams](docs/diagrams/README.md) for the whole picture.
 
 Backups, monitoring and deployment are not built yet.
 

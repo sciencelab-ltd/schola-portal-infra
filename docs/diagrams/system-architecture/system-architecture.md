@@ -2,7 +2,7 @@
 
 Cập nhật: 29/12/2026. Dành cho người mới vào dự án và người sửa phần chung của ba repo.
 
-Đọc xong, bạn biết hệ thống gồm những phần nào, một request đi tới service nào, và mỗi service đọc được dữ liệu nào. Đây là thiết kế đã chốt. Phần hạ tầng nằm trong repo này; `api`, `web`, `cms` nằm ở hai repo còn lại.
+Đọc xong, bạn biết hệ thống gồm những phần nào, một request đi tới service nào, và mỗi service đọc được dữ liệu nào. Phần hạ tầng nằm trong repo này; `api`, `app`, `admin`, `cms` nằm ở hai repo còn lại.
 
 ## Cách đọc hình
 
@@ -29,9 +29,11 @@ Khi học sinh mở app hoặc khách đọc tin, request đi qua những đâu?
 
 *Hình 1. Trang "1. Toàn hệ thống".*
 
+**Trang của `app` và `admin` nằm trên Cloudflare.** Hai phần này là file tĩnh, không chứa dữ liệu học sinh. Chỉ `/api` và `www` đi vào VPS.
+
 **VPS không mở cổng.** `cloudflared` tự nối ra Cloudflare, nên người ngoài chỉ vào được qua Cloudflare. Đổi lại, Cloudflare nhìn thấy dữ liệu đi qua, trừ điểm số vì app đã mã hóa điểm trước khi gửi.
 
-**Ba service, ba lý do tách.** `cms` tách khỏi `api` để lỗi ở trang công khai không mở đường vào dữ liệu lớp. `web` tách khỏi `api` để sửa giao diện không phải deploy lại backend; vì vậy API phải tương thích ngược.
+**Mỗi phần có lý do để tách.** `cms` tách khỏi `api` để lỗi ở trang công khai không mở đường vào dữ liệu lớp. `app` và `admin` tách khỏi `api` để sửa giao diện không phải deploy lại backend; vì vậy API phải tương thích ngược.
 
 **`api` hỏi `cms` khi tìm đề thi công khai.** Học sinh tìm trong app thì thấy cả đề thi đã đăng trên trang công khai. `api` gọi thẳng `cms` trong mạng Docker, không đi vòng qua Cloudflare. Phần này là dự kiến, chưa viết code.
 
